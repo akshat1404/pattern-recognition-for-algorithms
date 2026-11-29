@@ -264,3 +264,39 @@ The last cell taken from the queue was reached in the last round, so it is the f
 ```
 
 </details>
+
+## 8. Delete the Middle Node of a Linked List
+
+[Delete the Middle Node of a Linked List](https://leetcode.com/problems/delete-the-middle-node-of-a-linked-list/description/) gives the head of a singly linked list. Delete the middle node and return the head of the changed list. For a list of `n` nodes, the middle node is the one at index `⌊n / 2⌋`, counting from `0`. The length of the list is not given.
+
+For `1 → 3 → 4 → 7 → 1 → 2 → 6`, there are `7` nodes, the middle is index `3`, the node `7`, and the answer is `1 → 3 → 4 → 1 → 2 → 6`. For `1 → 2 → 3 → 4`, the middle is index `2`, the node `3`, and the answer is `1 → 2 → 4`. For `2 → 1`, the middle is index `1`, and the answer is `2`.
+
+<details>
+<summary>Reveal</summary>
+
+**Pattern.** [Two Pointers](./two-pointers/asking-the-right-questions.md), fast and slow, through the linked list.
+
+**Asks for.** One node removed, chosen by its position, the middle.
+
+**Offers.** A linked list with no length given, so the middle cannot be reached by index.
+
+**Why it fits.** The statement says linked list, but the only rewiring is a single pointer, the node before the middle skipping over it. The real work is finding a position, which the decision tree sends back to Question 3. One pointer moves one node per step and another moves two. When the fast one runs out of list, the slow one has covered half of it and sits on the middle. Deleting a node in a singly linked list needs the node before it, so a third pointer, `prev`, trails one behind the slow one.
+
+```
+1 → 2 → 3 → 4
+
+step   prev   slow   fast
+start  none    1      1
+1       1      2      3
+2       2      3      past the end
+```
+
+`slow` stops on `3`, index `2`, and `prev` on `2`, so `2` now points to `4`. With `7` nodes, `fast` stops on the last node instead, and `slow` on index `3`. A single node is its own middle, and deleting it leaves an empty list.
+
+**Looks like.** Two passes, one to count the nodes and one to walk to index `⌊n / 2⌋ - 1`. That works too. The fast and slow pointers do it in one pass. Another way to get the node before the middle is to give `fast` a head start of two nodes, so that `slow` stops one node early and no `prev` is needed.
+
+```javascript
+{{#include ./practice/delete-the-middle-node.js}}
+```
+
+</details>
