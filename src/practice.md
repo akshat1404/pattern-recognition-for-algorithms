@@ -300,3 +300,9 @@ start  none    1      1
 ```
 
 </details>
+
+## 9. Continuous Subarray Sum
+
+[Continuous Subarray Sum](https://leetcode.com/problems/continuous-subarray-sum/description/) gives an array `nums` of non-negative integers and a positive integer `k`. Return `true` if some contiguous subarray of at least two elements has a sum that is a multiple of `k`, and `false` otherwise. `0` counts as a multiple of `k`.
+
+For `nums = [23, 2, 4, 6, 7]` and `k = 6`, the answer is `true`, since `[2, 4]` sums to `6`. For `nums = [23, 2, 6, 4, 7]` and `k = 6`, it is `true`, since the whole array sums to `42`, which is `7 × 6`. For the same array with `k = 13`, it is `false`.
