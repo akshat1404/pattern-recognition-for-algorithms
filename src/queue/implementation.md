@@ -100,6 +100,32 @@ The only difference between the two forms of BFS is what the queue starts with.
 | Rotting Oranges | Every rotten orange | Fresh oranges | The last step, and `-1` if some are never reached |
 | 01 Matrix | Every `0` | Every cell | Each cell's own step count |
 
+### Why one visit per cell is enough
+
+The queue hands out cells in order of their step count, all the `0`s, then all the `1`s, then all the `2`s, and the counts never go down along it. Say a cell is first reached from a cell at step `d`, so it gets `d + 1`. Any later visit comes from a cell taken out later, at step `d` or more, and would offer `d + 1` or more, never less. The first visit is always the shortest, so a cell can be marked done the moment it joins the queue.
+
+The mark is on the cell's position alone, its row and column, not on the step count that came with it. Once a cell is marked it never joins the queue again, whatever a later path would offer. This only holds because every step costs the same. If some moves cost more than others, a later path could be cheaper, and plain BFS gives wrong answers. The `0`-`1` BFS row in the Asking the Right Questions table is the version for moves that cost `0` or `1`.
+
+With several sources, marking by position is only safe when every source is in the queue before any spreading starts. Take one row with land at both ends.
+
+```
+col    0  1  2  3  4  5
+       L  .  .  .  .  L
+```
+
+| round | reached from the left | reached from the right |
+|---|---|---|
+| 0 | 0 | 5 |
+| 1 | 1 | 4 |
+| 2 | 2 | 3 |
+| 3 | 3 is already marked | 2 is already marked |
+
+Column `4` is reached in round `1` from the right. The left side would need round `4`, and by then column `4` is marked. The final step counts are `0 1 2 2 1 0`, each the distance to the nearest land. Spreading from the left land alone first would give column `4` a count of `4` and mark it, and the right side would then skip it, leaving `4` where the answer is `1`.
+
+The loop needs no stopping rule of its own. Each cell joins the queue at most once, so a grid of `rows × cols` cells puts at most that many entries in the queue. Each pass takes one entry from the front, and once the last reachable cell has been taken, nothing new joins. `head` catches up with the end of the queue, and the `while` ends.
+
+Which neighbors count as one step comes from the statement. As Far from Land as Possible measures distance as `|r1 - r2| + |c1 - c2|`, where a diagonal move changes both the row and the column and counts as `2`, so its BFS moves in `4` directions. Shortest Path in Binary Matrix allows diagonal moves as single steps, so its BFS moves in `8`. Using `8` directions where the statement counts `4` would make every diagonal a single step and give counts that are too small.
+
 ## Deque
 
 A deque, short for double-ended queue, can add and remove at both ends. JavaScript arrays already do both at the back, with `push` and `pop`, so a `head` index for the front is enough to make one.
