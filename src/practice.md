@@ -217,3 +217,50 @@ That makes `3` boats.
 ```
 
 </details>
+
+## 7. As Far from Land as Possible
+
+[As Far from Land as Possible](https://leetcode.com/problems/as-far-from-land-as-possible/description/) gives an `n x n` grid where `0` is water and `1` is land. The distance between two cells `(r1, c1)` and `(r2, c2)` is `|r1 - r2| + |c1 - c2|`. Find a water cell whose distance to the nearest land cell is as large as possible, and return that distance. If the grid has no land or no water, return `-1`.
+
+For the grid below the answer is `2`. The center cell is water, and every land cell is two steps from it.
+
+```
+1 0 1
+0 0 0
+1 0 1
+```
+
+For the grid below the answer is `4`. The bottom-right water cell is four steps from the only land cell.
+
+```
+1 0 0
+0 0 0
+0 0 0
+```
+
+<details>
+<summary>Reveal</summary>
+
+**Pattern.** [Queue](./queue/asking-the-right-questions.md), a multi-source BFS that starts from every land cell at once.
+
+**Asks for.** The largest, over all water cells, of the distance to the nearest land.
+
+**Offers.** A grid with no walls, where a distance of `|r1 - r2| + |c1 - c2|` is the number of up, down, left, and right steps between two cells.
+
+**Why it fits.** Every water cell needs its distance to the nearest land. Searching outward from each water cell separately repeats the same work over and over. Turning it around, all land cells spread at once, one step per round, and a water cell is reached first by the land nearest to it, so the round it is reached in is its distance. Everything reached in round `d` has to spread before anything reached in round `d + 1`, so the cells waiting to spread are settled earliest first, which is a queue. It is the same shape as Rotting Oranges and 01 Matrix, with every land cell in the queue at the start.
+
+```
+1 0 0        0 1 2
+0 0 0   →    1 2 3
+0 0 0        2 3 4
+```
+
+The last cell taken from the queue was reached in the last round, so it is the farthest from land, and its distance is the answer, `4` here.
+
+**Looks like.** Binary Search, because the answer is a maximum of minimums, the same words as Magnetic Force. But in Magnetic Force the balls are placed, so there is a choice to guess over. Here every water cell's nearest land is fixed by the grid, and checking a guessed distance needs those distances, which is the whole problem. A grid of `0`s and `1`s does not settle it either, since Number of Islands and Maximal Square are grids of `0`s and `1`s with no queue in them. The cue is distance spreading one step at a time, from many starting points at once.
+
+```javascript
+{{#include ./practice/as-far-from-land-as-possible.js}}
+```
+
+</details>
