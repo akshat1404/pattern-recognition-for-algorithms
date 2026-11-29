@@ -257,7 +257,7 @@ For the grid below the answer is `4`. The bottom-right water cell is four steps 
 
 The last cell taken from the queue was reached in the last round, so it is the farthest from land, and its distance is the answer, `4` here.
 
-**Looks like.** Binary Search, because the answer is a maximum of minimums, the same words as Magnetic Force. But in Magnetic Force the balls are placed, so there is a choice to guess over. Here every water cell's nearest land is fixed by the grid, and checking a guessed distance needs those distances, which is the whole problem. A grid of `0`s and `1`s does not settle it either, since Number of Islands and Maximal Square are grids of `0`s and `1`s with no queue in them. The cue is distance spreading one step at a time, from many starting points at once.
+**Looks like.** Binary Search, because the answer is a maximum of minimums, the same words as Magnetic Force. But in Magnetic Force the balls are placed, so there is a choice to guess over. Here every water cell's nearest land is fixed by the grid, and checking a guessed distance needs those distances, which is the whole problem. A grid of `0`s and `1`s does not settle it either, since Maximal Square is a grid of `0`s and `1`s solved with no search at all, and Number of Islands is one where any search works, because the order cells are visited in does not matter. The cue is distance spreading one step at a time, from many starting points at once.
 
 ```javascript
 {{#include ./practice/as-far-from-land-as-possible.js}}
