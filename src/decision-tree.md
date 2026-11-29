@@ -4,6 +4,8 @@ Every other page in this guide assumes a pattern has already been picked, and di
 
 It can only ever reflect the chapters that already exist. Right now that's Hashing, Two Pointers, Sliding Window, Binary Search, Stack, Linked List, Heap, and Queue. This page gets revisited and expanded every time a new pattern is added, sometimes a new pattern will split an earlier question further than it's split today.
 
+One shortcut comes before the questions. If the statement says "linked list", the structure is already named, and what is left to decide is whether the problem rewires nodes or only finds a position in the list. Go straight to [Question 6](#question-6-is-the-answer-the-same-nodes-connected-differently-or-does-it-need-constant-time-reordering).
+
 ## Question 1: does the problem only care about values, not position?
 
 If the only thing that matters is whether a value exists, how many times it occurs, or what other value completes it, and order or position never enters the question, that points to [Hashing](./hashing/asking-the-right-questions.md).
