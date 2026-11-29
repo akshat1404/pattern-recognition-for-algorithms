@@ -10,8 +10,9 @@
 // sum to a multiple of k, and the indices say whether there are at least two.
 
 function checkSubarraySum(nums, k) {
-    // Remainder 0 "appears" before the array starts, so a subarray starting
-    // at index 0 can match it.
+    // Before any element is added, the running sum is 0, so its remainder is
+    // 0, at a made-up index -1. Without it, a subarray that starts at index 0,
+    // like [2, 4] with k = 6, would have no earlier sum to be compared with.
     const firstIndex = new Map([[0, -1]]);
     let sum = 0;
 
