@@ -306,3 +306,32 @@ start  none    1      1
 [Continuous Subarray Sum](https://leetcode.com/problems/continuous-subarray-sum/description/) gives an array `nums` of non-negative integers and a positive integer `k`. Return `true` if some contiguous subarray of at least two elements has a sum that is a multiple of `k`, and `false` otherwise. `0` counts as a multiple of `k`.
 
 For `nums = [23, 2, 4, 6, 7]` and `k = 6`, the answer is `true`, since `[2, 4]` sums to `6`. For `nums = [23, 2, 6, 4, 7]` and `k = 6`, it is `true`, since the whole array sums to `42`, which is `7 × 6`. For the same array with `k = 13`, it is `false`.
+
+<details>
+<summary>Reveal</summary>
+
+**Pattern.** [Hashing](./hashing/asking-the-right-questions.md), prefix sums with a map from remainder to first index.
+
+**Asks for.** Whether some contiguous stretch of at least two elements sums to a multiple of `k`.
+
+**Offers.** A contiguous run, but a condition, being a multiple of `k`, that does not move one way as the run grows. A sum of `29` is further from a multiple of `6` than `25` is, and adding `6` lands back on one.
+
+**Why it fits.** The contiguous run sends the problem to Sliding Window, and the failed direction check sends it on to prefix sums, as decision tree Question 2 says. A stretch sums to the difference of two running sums, and two numbers differ by a multiple of `k` exactly when they leave the same remainder after dividing by `k`. If `x - y = k × c`, then `x = k × c + y`, and adding whole groups of `k` to `y` cannot change what is left over.
+
+```
+nums         23   2   4   6   7
+running sum  23  25  29  35  42
+sum % 6       5   1   5   5   0
+```
+
+Remainder `5` appears after index `0` and again after index `2`, so the elements in between, `[2, 4]`, sum to a multiple of `6`. Checking every pair of running sums would take two loops. Asking whether this remainder has been seen before is an exact lookup, which is what a map does in one step. The key is the remainder, and the value is the index where it first appeared.
+
+Two details come from the statement. The stretch needs at least two elements, so a match counts only when the two indices are at least `2` apart. Remainder `5` after index `2` and again after index `3` covers only `[6]`, and is rejected. The map keeps the first index of each remainder and never overwrites it, since an earlier start gives a longer stretch. For `[5, 0, 0]` with `k = 3`, every running sum leaves `2`. Overwriting would compare each index only with the one just before it and never find a stretch of two, while keeping the first index finds `[0, 0]`. The map starts with remainder `0` at index `-1`, the empty prefix before the array, so a stretch that starts at index `0` can match.
+
+**Looks like.** Sliding Window, because it asks about a contiguous subarray and its sum. But nothing tells the window which way to move, so the run is found through two running sums that agree instead.
+
+```javascript
+{{#include ./practice/continuous-subarray-sum.js}}
+```
+
+</details>
