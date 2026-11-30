@@ -341,3 +341,80 @@ Two details come from the statement. The stretch needs at least two elements, so
 [Minimum Swaps to Group All 1's Together II](https://leetcode.com/problems/minimum-swaps-to-group-all-1s-together-ii/description/) gives an array `nums` of `0`s and `1`s. The array is circular, so the first and last elements count as next to each other. A swap takes any two positions, next to each other or not, and exchanges their values. Return the fewest swaps needed to bring all the `1`s together into one unbroken group, anywhere in the circle.
 
 For `nums = [0, 1, 0, 1, 1, 0, 0]`, the answer is `1`. Swapping the `0` at index `2` with the `1` at index `4`, or the `1` at index `1` with the `0` at index `5`, groups the `1`s. For `nums = [0, 1, 1, 1, 0, 0, 1, 1, 0]`, the answer is `2`. For `nums = [1, 1, 0, 0, 1]`, the answer is `0`, since the circle already joins the `1` at the end to the two at the start.
+
+## Multiple Patterns
+
+The problems above each come down to one pattern. Many problems need more than one, and they combine in two ways. In sequence, one step builds what the next step needs, sorting before a binary search, prefix sums before a hash map lookup. At the same time, several structures hold the same elements, each answering a different question about them, as in LRU Cache.
+
+The approach is the same for both. List every question the problem asks, one per operation or per requirement. Run the decision tree on each question on its own. Then find where the questions share elements, since that is where the structures have to be kept consistent with each other, and it is usually the hard part.
+
+### M1. The Priority Window Scheduler
+
+A scheduler keeps at most `K` tasks in an active window. Every task has a unique ID and a priority, where a higher number is more urgent, and tasks are numbered by arrival. Design a class with these operations.
+
+`addTask(id, priority)` adds a task. If the window has fewer than `K` tasks, the task joins it. Otherwise it waits, and waiting tasks are admitted strictly in arrival order. A high-priority waiting task cannot skip ahead.
+
+`processTask()` removes and returns the active task with the highest priority, the earlier arrival first on a tie, or `-1` if the window is empty.
+
+`removeOldest()` removes and returns the active task that arrived first, whatever its priority, or `-1` if the window is empty.
+
+`cancelTask(id)` cancels a task. An active task is removed, and a waiting task will never be admitted. It returns `true` on success and `false` if the task was already processed, already cancelled, or never added.
+
+Whenever an active task leaves, by being processed, removed as the oldest, or cancelled, the oldest waiting task is admitted at once. There are up to `200,000` operations and `K` can be up to `100,000`, so no operation may scan the window, and each should take `O(log K)` time on average.
+
+```
+K = 2
+addTask("A", 4)    addTask("B", 9)    addTask("C", 10)
+processTask()      -> "B"
+addTask("D", 6)
+cancelTask("A")    -> true
+addTask("E", 6)
+removeOldest()     -> "C"
+processTask()      -> "D"
+processTask()      -> "E"
+processTask()      -> -1
+```
+
+`A` and `B` fill the window and `C` waits. `B` has the higher priority, so it is processed, and `C` is admitted. `D` waits. Cancelling `A` frees a slot for `D`. `E` waits. `C` arrived before `D`, so it is the oldest, and removing it admits `E`. `D` and `E` have the same priority, and `D` arrived first.
+
+<details>
+<summary>Reveal</summary>
+
+**Patterns.** [Queue](./queue/asking-the-right-questions.md) twice, [Heap](./heap/asking-the-right-questions.md), and [Hashing](./hashing/asking-the-right-questions.md), tied together with lazy deletion.
+
+**The questions.** Each operation asks for one task out of a group, and decision tree Question 5 asks which one in the waiting list is settled first.
+
+| Question | Settled first | Piece |
+|---|---|---|
+| Which waiting task is admitted next? | The earliest | Waiting queue |
+| Which active task is processed? | The best by priority, then by arrival | Active heap |
+| Which active task is the oldest? | The earliest | Active queue |
+| Where is task `id` right now? | An exact lookup by ID | Map from ID to task |
+
+The active queue stays in arrival order without any sorting. Tasks reach the window only in arrival order, directly when they arrive, or from the waiting queue, which is first in, first out. So pushing every admitted task to the back keeps the oldest at the front.
+
+**Where the pieces meet.** Every active task sits in both the heap and the active queue. `processTask` takes the top of the heap, but the same task is still somewhere in the active queue. `removeOldest` takes the front of the active queue, but the same task is still somewhere in the heap. `cancelTask` can hit a task in the middle of either, and a heap or a queue can only give up its top or its front.
+
+The task is never taken out of the middle. It is marked `"done"` in the map, and the other pieces drop it when it reaches their top or front, the only place they are ever read. This is lazy deletion. Each entry is dropped once, so the skipping costs `O(1)` per operation on average.
+
+Two details follow from leaving entries behind. The window size can no longer be read from the length of the heap, so a separate count of live active tasks decides whether there is space. And a true or false flag is not enough in the map. Cancelling an active task frees a slot and admits a waiting one, while cancelling a waiting task frees nothing, so the map keeps three states, `"waiting"`, `"active"`, and `"done"`.
+
+```
+step              active queue      state changes
+add A, B, C       A B               A, B active, C waiting
+process -> B      A ~B C            B done, C admitted
+add D             A ~B C            D waiting
+cancel A          ~A ~B C D         A done, D admitted
+add E             ~A ~B C D         E waiting
+removeOldest      skip ~A, ~B, C    C done, E admitted
+```
+
+**Keeping the heap small.** A stale entry below a live high-priority task never reaches the top. Adding and cancelling low-priority tasks under one urgent task that stays would grow the heap toward the number of tasks ever added. So when stale entries outnumber live ones, the heap is rebuilt from its live entries. Each rebuild costs about as much as the operations that made the stale entries since the last one, so the heap stays within twice the window, `O(K)`, at `O(1)` extra cost per operation on average.
+
+**Cost.** Every operation is `O(log K)` on average, from at most one push into the heap and the dropping of stale entries. The map and the queues take `O(N)` space for `N` tasks added, and the heap takes `O(K)`.
+
+```javascript
+{{#include ./practice/priority-window-scheduler.js}}
+```
+
+</details>
