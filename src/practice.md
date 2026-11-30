@@ -408,7 +408,7 @@ removeOldest      skip ~A, ~B, C    C done, E admitted
 **Cost.** Every operation is `O(log K)` on average, from at most one push into the heap and the dropping of stale entries. The map and the queues take `O(N)` space for `N` tasks added, and the heap takes `O(K)`.
 
 ```javascript
-{{#include ./practice/priority-window-scheduler.js}}
+{{#include ./practice/multi-pattern-algorithm/priority-window-scheduler.js}}
 ```
 
 </details>

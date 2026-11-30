@@ -15,7 +15,7 @@
 // pieces skip it when it reaches their front, which is lazy deletion. The
 // heap is rebuilt when its stale entries outnumber its live ones.
 
-const { Heap } = require('../heap/examples/heap');
+const { Heap } = require('../../heap/examples/heap');
 
 class PriorityWindowScheduler {
     constructor(k) {
