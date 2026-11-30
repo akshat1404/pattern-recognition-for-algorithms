@@ -336,12 +336,6 @@ Two details come from the statement. The stretch needs at least two elements, so
 
 </details>
 
-## 10. Minimum Swaps to Group All 1's Together II
-
-[Minimum Swaps to Group All 1's Together II](https://leetcode.com/problems/minimum-swaps-to-group-all-1s-together-ii/description/) gives an array `nums` of `0`s and `1`s. The array is circular, so the first and last elements count as next to each other. A swap takes any two positions, next to each other or not, and exchanges their values. Return the fewest swaps needed to bring all the `1`s together into one unbroken group, anywhere in the circle.
-
-For `nums = [0, 1, 0, 1, 1, 0, 0]`, the answer is `1`. Swapping the `0` at index `2` with the `1` at index `4`, or the `1` at index `1` with the `0` at index `5`, groups the `1`s. For `nums = [0, 1, 1, 1, 0, 0, 1, 1, 0]`, the answer is `2`. For `nums = [1, 1, 0, 0, 1]`, the answer is `0`, since the circle already joins the `1` at the end to the two at the start.
-
 ## Multiple Patterns
 
 The problems above each come down to one pattern. Many problems need more than one, and they combine in two ways. In sequence, one step builds what the next step needs, sorting before a binary search, prefix sums before a hash map lookup. At the same time, several structures hold the same elements, each answering a different question about them, as in LRU Cache.
