@@ -412,3 +412,63 @@ removeOldest      skip ~A, ~B, C    C done, E admitted
 ```
 
 </details>
+
+### M2. The Domino Chain Reaction
+
+`N` dominoes stand in a line, with IDs `1` to `N` from left to right, and each has a positive strength. They are knocked down in rounds.
+
+At the start of a round, take the two adjacent standing dominoes with the smallest combined strength, the leftmost pair on a tie, and mark both to fall, the left one first. If only one domino is left, mark it.
+
+When a domino falls, it leaves the chain, and its standing neighbours on each side lose `1` strength. A neighbour that drops to `0` or below is marked to fall, and when both neighbours drop at once, the left one is marked first. Dominoes fall in the order they were marked. A marked domino stays in the chain until its turn, can take more damage, and is never marked twice. Once a domino leaves, its two neighbours are adjacent. Every chain reaction finishes before the next round starts.
+
+Return the IDs that fall in each round, in the order they fall. `N` can be up to `200,000`, so no round may scan the chain, and removing a domino may not shift an array.
+
+```
+strengths = [4, 2, 1, 1, 1, 4, 2, 2]
+answer    = [[3, 4, 2, 5], [7, 8], [1, 6]]
+```
+
+Dominoes `3` and `4` have the smallest sum, `2`, and fall. The fall of `4` drops both `2` and `5` to `0`, so they fall too. That leaves `1`, `6`, `7`, `8` with strengths `2`, `3`, `2`, `2`. Then `7` and `8` fall, and then `1` and `6`. For `[1, 1, 1, 1, 1]` every domino falls in the first round, `[[1, 2, 3, 4, 5]]`.
+
+<details>
+<summary>Reveal</summary>
+
+**Patterns.** [Heap](./heap/asking-the-right-questions.md), [Linked List](./linked-list/asking-the-right-questions.md), and [Queue](./queue/asking-the-right-questions.md), tied together with lazy deletion.
+
+**The questions.**
+
+| Question | Rule | Piece |
+|---|---|---|
+| Which adjacent pair has the smallest sum, every round? | Rule 1 | Min-heap of `{ sum, left, right }`, the smaller sum first, then the smaller left ID |
+| Who are a domino's neighbours, and how is it removed without shifting? | Rules 2 and 4 | Doubly linked list of dominoes |
+| Which marked domino falls next? | Rule 3 | Queue, the earliest marked first |
+| Has this domino been marked already? | Rule 3 | A flag on each domino |
+
+IDs are the original positions, and removing dominoes never reorders the rest, so a smaller left ID always means a pair further left. That is the whole tie-break.
+
+Both dominoes of the pair are marked when the round starts, before anything falls. So anything the left one's fall knocks loose joins the queue behind the right one, which is why `2` and `5` fall after `4` in the example.
+
+**Where the pieces meet.** Every fall changes the pairs the heap knows about. The two neighbours lose strength, so the pairs they belong to have smaller sums, and the two neighbours become a pair that was never in the heap at all. The old entries cannot be taken out of the middle of a heap, so they stay, and an entry is checked when it reaches the top. It is still good only if both dominoes are standing, they are still next to each other, and its sum matches their current strengths. Anything else is popped and thrown away.
+
+So that every real pair is in the heap with its current sum, each fall pushes up to three fresh entries. Old entries are never edited.
+
+```
+before:   LL  L  x  R  RR
+after:    LL  L  R  RR
+
+push (LL, L)   L lost 1
+push (L, R)    new neighbours
+push (R, RR)   R lost 1
+```
+
+Strengths only ever go down, so a fresh entry always has a smaller sum than the stale one for the same pair, and surfaces first.
+
+Two sentinel dominoes, one before the first and one after the last, give every real domino a neighbour on both sides. Removing a domino is then always the same two pointer changes, and the sentinel at the front points to the leftmost domino still standing, which settles the round with one domino left.
+
+**Cost.** The heap starts with `N - 1` pairs and gains at most three per fall, so it holds `O(N)` entries over the whole run. Each is pushed once and popped at most once, for `O(N log N)` time. The dominoes, the heap, and the queue take `O(N)` space.
+
+```javascript
+{{#include ./practice/multi-pattern-algorithm/domino-chain-reaction.js}}
+```
+
+</details>
