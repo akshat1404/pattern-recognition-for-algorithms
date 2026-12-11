@@ -472,3 +472,126 @@ Two sentinel dominoes, one before the first and one after the last, give every r
 ```
 
 </details>
+
+### M3. The Hierarchical Data Merger
+
+Folders form a tree. Every folder has an ID, a sorted singly linked list of integers, which may be empty, and a list of child folders in a given order. The root is at depth `0`, its children at depth `1`, and so on.
+
+`mergeByDepth(root)` merges the records of all folders at the same depth into one sorted linked list, and never mixes records from different depths. It returns an array with the head of the merged list for each depth, starting at depth `0`, and `null` for a depth whose folders are all empty. Equal values from different folders keep the order of their folders in level order, and equal values from the same folder keep their original order. The existing nodes are reused by changing their `next` pointers, with no new nodes in the output. An empty tree returns an empty array. There are up to `100,000` folders and `200,000` records.
+
+The input is one object, the root folder. Each folder holds only the head of its list and an array of its children, so the rest of the tree is reached through `children` and the rest of a list through `next`.
+
+```
+          A: [2, 8]
+        /     |     \
+ B: [1, 9] C: [1, 4, 7] D: []
+      |          |
+ E: [0, 6]   F: [3, 5]
+
+depth 0:  2 → 8
+depth 1:  1 → 1 → 4 → 7 → 9
+depth 2:  0 → 3 → 5 → 6
+```
+
+The first `1` at depth `1` is the node from `B`, since `B` comes before `C` in level order.
+
+<details>
+<summary>Reveal</summary>
+
+**Patterns.** Level-order traversal, the [Queue](./queue/asking-the-right-questions.md) shape, and merging sorted [Linked Lists](./linked-list/asking-the-right-questions.md) in pairs.
+
+**The questions.**
+
+| Question | Piece |
+|---|---|
+| Which folders are at each depth, in level order? | Breadth-first search, one array per level |
+| How do one depth's sorted lists become one sorted list? | Merging neighbouring lists in pairs, round after round |
+| How do equal values keep their order? | Left list first on equal values, and only neighbours merged |
+| How are the nodes reused? | A dummy head and a tail pointer, rewiring `next` |
+
+**Grouping by depth.** Start with `[root]`. The next level is the children of every folder in the current level, taken from left to right, each folder's children in their given order. That is a queue split into levels. The array for the current level is the front of the queue and the array being built is the back, so the folders at each depth come out in level order, and each depth arrives as its own group.
+
+**Merging one depth.** Two sorted lists merge in one walk with two pointers. For `k` lists, merging them one at a time, the first two, then the result with the third, walks the growing result again on every merge, and the first records take part in up to `k - 1` merges. Merging neighbours in pairs instead halves the number of lists every round.
+
+```
+round 1:  L1 + L2 → M12     L3 + L4 → M34     L5 waits
+round 2:  M12 + M34 → M1234                   L5 waits
+round 3:  M1234 + L5 → result
+```
+
+Every round walks each record once, and `k` lists need about `log₂ k` rounds. With `1,000` lists of one record each, one at a time takes about `500,000` steps, and pairs take about `10,000`.
+
+**Ties.** Each merge joins a left group and its right neighbour, so the left group always holds folders that come earlier in level order. Taking from the left list whenever the values are equal, `<=` and not `<`, puts the earlier folder's records first and never swaps two equal records from one folder.
+
+**Reusing nodes.** Each merge starts from a dummy node and attaches the smaller front with `tail.next = node`. The dummy is never part of the output, so every node in the result is one of the original nodes.
+
+**Cost.** With `T` records at a depth spread over `k` folders, merging that depth takes `O(T log k)`. Over the whole tree that is at most `O(T log F)` for `F` folders, since no depth has more folders than the tree. The traversal adds `O(F)`. The level arrays take `O(F)` space, and the merge takes none beyond them.
+
+</details>
+
+### M4. The Memory Fragmentation Manager
+
+Memory has `M` units with addresses `0` to `M - 1`, all free at the start. `MemoryManager(M, Q)` supports two operations.
+
+`allocate(id, size)` picks the largest free block that can hold `size`, the one with the smallest starting address on a tie, and takes `size` units from its beginning. The rest of the block stays free. It returns the starting address, or `-1` if no free block is large enough.
+
+`free(id)` releases the memory of `id`, which is always currently allocated. Released memory does not become free right away. It goes into quarantine, which holds at most `Q` blocks, and when a release makes it hold more than `Q`, the oldest quarantined block becomes free. A block that becomes free merges with each neighbour that is also free. Allocated and quarantined blocks never merge.
+
+`M` can be up to `10⁹`, so no array of size `M` is allowed, and no allocation may scan all the blocks. There are up to `200,000` operations.
+
+```
+M = 12, Q = 1
+allocate("A", 4)  allocate("B", 3)  allocate("C", 2)   -> 0, 4, 7
+free("A")         allocate("D", 2)                      -> 9
+free("B")         allocate("E", 3)                      -> 0
+free("C")         allocate("F", 4)                      -> 3
+```
+
+`A`, `B`, and `C` take `0` to `3`, `4` to `6`, and `7` to `8`. Freeing `A` puts it in quarantine, so `D` goes to the only free block, `9` to `11`. Freeing `B` pushes the quarantine past `1`, so `A` becomes free, and `E` takes `0` to `2`, leaving `3` free. Freeing `C` makes `B` free, and `4` to `6` merges with `3` into a block of size `4`, which `F` gets.
+
+<details>
+<summary>Reveal</summary>
+
+**Patterns.** [Heap](./heap/asking-the-right-questions.md), [Linked List](./linked-list/asking-the-right-questions.md), [Queue](./queue/asking-the-right-questions.md), and [Hashing](./hashing/asking-the-right-questions.md), tied together with lazy deletion.
+
+**Blocks, not addresses.** Storing one entry per address is the array of size `M` the statement forbids. A block, a start, a size, and a state of free, allocated, or quarantined, stands for any number of addresses. Memory starts as one free block, and each operation adds at most one block, so there are `O(N)` blocks for `N` operations, whatever `M` is.
+
+**The questions.**
+
+| Question | Piece |
+|---|---|
+| Which free block is largest, the smallest start on a tie? | Max-heap of `{ size, start, block }` |
+| How is a block split or merged, and who are its neighbours by address? | Doubly linked list of blocks in address order |
+| Which quarantined block becomes free next? | Queue, the oldest first |
+| Where is block `id`? | Map from ID to block |
+
+A plain array of blocks in address order would hold the neighbours, but every split and every merge would shift the blocks after it, and finding the largest free block would mean scanning. The linked list makes the split and the merge constant time, and the heap finds the largest without a scan.
+
+**Allocating.** The top of the heap is the block to use. If it is smaller than the request, nothing fits, and the answer is `-1`. Otherwise a new allocated block goes into the list just before it, and the free block keeps the rest, its start moved forward and its size reduced. When the request takes the whole block, the block only changes state, and nothing is inserted.
+
+```
+before:   [7, size 2, C]  ⇄  [9, size 3, free]
+after:    [7, size 2, C]  ⇄  [9, size 2, D]  ⇄  [11, size 1, free]
+```
+
+**Freeing.** The block becomes quarantined and joins the back of the queue. When the queue holds more than `Q` blocks, the front one becomes free and merges with each free neighbour in the list. With `Q = 0`, every freed block passes straight through.
+
+**Where the pieces meet.** A free block's heap entry goes out of date when the block is allocated, when it shrinks after a split, and when it is merged into a neighbour. None of these can take the entry out of the middle of the heap. So every time a free block appears or changes size, a fresh entry is pushed, and an entry is trusted at the top only if its block is still free with the same start and size. A block merged into its neighbour leaves the list and is marked so that its entries fail that check.
+
+```
+call              live heap entries, size@start      picked
+allocate A, 4     12@0                               0
+allocate B, 3     8@4                                4
+allocate C, 2     5@7                                7
+allocate D, 2     3@9                                9
+free B            4@0  1@11                          A becomes free
+allocate E, 3     4@0  1@11                          0
+free C            4@3  1@11                          B merges with 3
+allocate F, 4     4@3  1@11                          3
+```
+
+The quarantine queue has no stale entries, since a quarantined block only ever leaves through the front, so its length is the real count.
+
+**Cost.** Every operation pushes a constant number of heap entries, and each entry is popped at most once, so each operation is `O(log N)` amortized. The list, the heap, the queue, and the map all take `O(N)` space.
+
+</details>
