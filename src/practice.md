@@ -560,23 +560,25 @@ free("C")         allocate("F", 4)                      -> 3
 
 | Question | Piece |
 |---|---|
-| Which free block is largest, the smallest start on a tie? | Max-heap of `{ size, start, block }` |
+| Which free block is largest, the smallest start on a tie? | Max-heap of free blocks |
 | How is a block split or merged, and who are its neighbours by address? | Doubly linked list of blocks in address order |
 | Which quarantined block becomes free next? | Queue, the oldest first |
 | Where is block `id`? | Map from ID to block |
 
 A plain array of blocks in address order would hold the neighbours, but every split and every merge would shift the blocks after it, and finding the largest free block would mean scanning. The linked list makes the split and the merge constant time, and the heap finds the largest without a scan.
 
-**Allocating.** The top of the heap is the block to use. If it is smaller than the request, nothing fits, and the answer is `-1`. Otherwise a new allocated block goes into the list just before it, and the free block keeps the rest, its start moved forward and its size reduced. When the request takes the whole block, the block only changes state, and nothing is inserted.
+**Allocating.** The top of the heap is the block to use. If it is smaller than the request, nothing fits, and the answer is `-1`. Otherwise the block is popped and replaced in the list by two new blocks, the allocated part first and the free rest after it, and the free rest goes into the heap. When the request takes the whole block, one new allocated block replaces it, and nothing goes into the heap.
 
 ```
 before:   [7, size 2, C]  ⇄  [9, size 3, free]
 after:    [7, size 2, C]  ⇄  [9, size 2, D]  ⇄  [11, size 1, free]
 ```
 
-**Freeing.** The block becomes quarantined and joins the back of the queue. When the queue holds more than `Q` blocks, the front one becomes free and merges with each free neighbour in the list. With `Q = 0`, every freed block passes straight through.
+**Freeing.** The block becomes quarantined and joins the back of the queue. When the queue holds more than `Q` blocks, the front one becomes free. Its free neighbours are found through the list, and one new free block, running from the first of them to the last, replaces them all in the list and goes into the heap. With `Q = 0`, every freed block passes straight through.
 
-**Where the pieces meet.** A free block's heap entry goes out of date when the block is allocated, when it shrinks after a split, and when it is merged into a neighbour. None of these can take the entry out of the middle of the heap. So every time a free block appears or changes size, a fresh entry is pushed, and an entry is trusted at the top only if its block is still free with the same start and size. A block merged into its neighbour leaves the list and is marked so that its entries fail that check.
+**Where the pieces meet.** A free neighbour that is merged away is still in the heap, still marked free, and a heap cannot give it up from the middle. Left alone, it would be popped later and its memory handed out a second time. So a merged-away block is marked `"merged"`, and `allocate` pops tops until it finds one that is still free.
+
+That one check is enough because a block in the heap never changes. A split replaces the old block with two new ones instead of shrinking it, and a merge builds a new block instead of growing one, so every block keeps the size and start it was pushed with, and the heap's order never goes out of date. The only way an entry goes stale is by being merged away.
 
 ```
 call              live heap entries, size@start      picked
@@ -593,5 +595,9 @@ allocate F, 4     4@3  1@11                          3
 The quarantine queue has no stale entries, since a quarantined block only ever leaves through the front, so its length is the real count.
 
 **Cost.** Every operation pushes a constant number of heap entries, and each entry is popped at most once, so each operation is `O(log N)` amortized. The list, the heap, the queue, and the map all take `O(N)` space.
+
+```javascript
+{{#include ./practice/multi-pattern-algorithm/memory-fragmentation-manager.js}}
+```
 
 </details>
