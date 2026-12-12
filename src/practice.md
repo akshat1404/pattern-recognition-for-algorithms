@@ -601,3 +601,28 @@ The quarantine queue has no stale entries, since a quarantined block only ever l
 ```
 
 </details>
+
+### M5. The Live Audience Analytics
+
+A streaming platform receives viewing events one at a time. Every event has a user ID and a duration, a positive integer, and one user can send many events. The dashboard looks only at the most recent `W` events, and before `W` events have arrived it looks at all of them. `AudienceAnalytics(W)` supports one operation.
+
+`recordEvent(userID, duration)` adds an event and returns `(medianDuration, leastRecentlySeenUser)` for the events in the window.
+
+The median is the middle duration in sorted order, the smaller of the two middle values when the window holds an even number of events, so `[2, 4, 6, 8]` gives `4`.
+
+The least recently seen user is the one whose latest event in the window is the oldest. Only a user's latest event counts, not the first, so a new event makes its user the most recently seen. A user whose events have all left the window is no longer considered.
+
+`W` can be up to `100,000`, there are up to `200,000` events, and durations go up to `10⁹`. User IDs and durations can repeat. No operation may sort the window or scan all the users.
+
+```
+W = 4
+recordEvent("A", 8)    -> (8, "A")
+recordEvent("B", 2)    -> (2, "A")
+recordEvent("C", 6)    -> (6, "A")
+recordEvent("A", 4)    -> (4, "B")
+recordEvent("D", 10)   -> (4, "B")
+recordEvent("B", 1)    -> (4, "C")
+recordEvent("D", 3)    -> (3, "A")
+```
+
+After the fourth event the window holds `A 8`, `B 2`, `C 6`, `A 4`, and the sorted durations `[2, 4, 6, 8]` give `4`. `A` sent the first event but also the latest one, so `B` is the least recently seen. The fifth event pushes out `A 8`, but `A 4` is still in the window, so `A` stays. After the seventh event the window holds `A 4`, `D 10`, `B 1`, `D 3`. The durations `[1, 3, 4, 10]` give `3`, and `A`, last seen at the fourth event, is older than `B` at the sixth and `D` at the seventh.
