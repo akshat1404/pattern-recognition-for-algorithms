@@ -682,3 +682,72 @@ recordEvent("D", 3)    -> (3, "A")
 ```
 
 After the fourth event the window holds `A 8`, `B 2`, `C 6`, `A 4`, and the sorted durations `[2, 4, 6, 8]` give `4`. `A` sent the first event but also the latest one, so `B` is the least recently seen. The fifth event pushes out `A 8`, but `A 4` is still in the window, so `A` stays. After the seventh event the window holds `A 4`, `D 10`, `B 1`, `D 3`. The durations `[1, 3, 4, 10]` give `3`, and `A`, last seen at the fourth event, is older than `B` at the sixth and `D` at the seventh.
+
+<details>
+<summary>Reveal</summary>
+
+**Patterns.** [Queue](./queue/asking-the-right-questions.md), two [Heaps](./heap/asking-the-right-questions.md) with lazy deletion, a [Linked List](./linked-list/asking-the-right-questions.md), and [Hashing](./hashing/asking-the-right-questions.md). The median half is Sliding Window Median, and the recency half is LRU Cache with a different rule for leaving.
+
+**The questions.**
+
+| Question | Piece |
+|---|---|
+| Which event leaves the window? | Queue of `{ user, duration }`, the oldest at the front |
+| What is the lower median of the window? | Max-heap for the lower half, min-heap for the upper half |
+| How does an expired duration leave a heap? | Lazy deletion, with a map of dead copies and a live count per half |
+| Which user's latest event is the oldest? | Doubly linked list of users, the least recent at the head |
+| Where is user `id` in the list, and how many of their events are in the window? | Map from user ID to node, and a count in the node |
+
+**Least recently seen is not the oldest event.** The front of the event queue is the oldest event, but its user may have sent a newer one since. After the fourth event the queue is `A 8`, `B 2`, `C 6`, `A 4`. `A 8` is at the front, but `A` also sent `A 4`, the latest event. The answer looks only at each user's latest event, `B` at the second, `C` at the third, `A` at the fourth, and the oldest of those is `B`. So users need an order of their own, separate from the order of events.
+
+**The median.** Picture the window's durations sorted and cut in two, with the left part holding the extra value on an odd count. The lower median is the largest value in the left part, and an arriving value only ever moves the values next to the cut. That is a max-heap for the left part and a min-heap for the right part, with the insert and the rebalance of [Find Median from Data Stream](#10-find-median-from-data-stream). Only the lower median is asked for, so the answer is always the top of the max-heap.
+
+**Removing from a heap.** The expired duration can sit anywhere in either heap, and a heap only gives up its top. So it is never taken out. Removing a value changes the median in only one way, by shrinking one side of the cut, and two pieces of bookkeeping stand in for the removal.
+
+A live count for each half drops by one the moment a value on that side expires, and the rebalance reads these counts in place of the heaps' lengths, which still include the dead copies. A map from duration to the number of dead copies says which tops to throw away. Whenever a top could have become dead, after a pop or when the expired value is the top itself, dead copies are popped off and the map's count goes down. Durations repeat, but any copy of a value is as good as another for a median, so a count is enough, and nothing records which event a copy came from.
+
+```
+window 1 3 5 8 9   lower [1, 3, 5]   upper [8, 9]      live 3, 2   median 5
+9 leaves           dead {9: 1}                         live 3, 1
+5 crosses          lower [1, 3]      upper [5, 8, 9]   live 2, 2   median 3
+```
+
+The `9` is still inside the min-heap, but it is not counted, and it sits under `5` and `8`, so no read ever reaches it. It is popped when it finally reaches the top, and the dead count throws it away there.
+
+**The recency list.** Each user has one node in a doubly linked list, and every event moves its user to the tail, so the list stays in order of the users' latest events, the oldest at the head. The answer is the user at the head, with no search. A map from user ID to node finds the node to move without walking the list. As in LRU Cache, a node is unlinked from the middle and appended at the tail in constant time.
+
+The difference from LRU Cache is when a user leaves. LRU Cache drops the head when it is full. Here a user leaves when their last event leaves the window, from anywhere in the list. Each node keeps a count of its user's events in the window, raised on arrival and lowered on expiry, and the node is unlinked when the count reaches `0`. The arrival is handled before the expiry, so a user whose oldest event expires in the same call as their new one, `B` at the sixth event, never drops to `0`.
+
+**Where the pieces meet.** The event queue is the shared piece. Every expiry feeds both halves, its duration to the heaps and its user to the count, which is why each entry holds both.
+
+```
+recordEvent(user, d)
+   │
+   ├─ queue.push({user, d})
+   ├─ median.add(d)                       ← sliding window median
+   ├─ move/add user to tail, count++      ← LRU list + map
+   │
+   └─ if queue > W:
+         old = queue.shift()
+         median.remove(old.d)             ← lazy deletion
+         count(old.user)--, unlink at 0   ← count-based eviction
+   │
+   return (median.median(), head.next.user)
+```
+
+```
+call   event   expires   window             median   list (head → tail)   answer
+1      A 8     -         8                  8        A                    A
+2      B 2     -         8 2                2        A B                  A
+3      C 6     -         8 2 6              6        A B C                A
+4      A 4     -         8 2 6 4            4        B C A                B
+5      D 10    A 8       2 6 4 10           4        B C A D              B
+6      B 1     B 2       6 4 10 1           4        C A D B              C
+7      D 3     C 6       4 10 1 3           3        A B D                A
+```
+
+At the fifth event `A 8` expires, but `A`'s count only drops from `2` to `1`, so `A` stays. At the seventh, `D` moves to the tail, then `C 6` expires, `C`'s count reaches `0`, and `C` leaves from the head.
+
+**Cost.** Every event is a constant number of heap pushes and pops, each `O(log W)`, and each dead copy is popped only once, so an event costs `O(log W)` amortized. The queue, the list, and the maps take constant time per event, with a real queue in place of `shift`. The queue and the list take `O(W)` space. The heaps take `O(W)` for live values plus the dead copies not yet popped, `O(N)` in the worst case for `N` events.
+
+</details>
