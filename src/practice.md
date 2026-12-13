@@ -336,6 +336,19 @@ Two details come from the statement. The stretch needs at least two elements, so
 
 </details>
 
+## 10. Find Median from Data Stream
+
+[Find Median from Data Stream](https://leetcode.com/problems/find-median-from-data-stream/description/) asks for a class `MedianFinder` with two operations. `addNum(num)` adds an integer from a stream, and `findMedian()` returns the median of all the integers added so far. The median is the middle value once the integers are sorted, or the mean of the two middle values when there is an even number of them. There are up to `50,000` calls, and `findMedian` is only called after at least one `addNum`.
+
+```
+addNum(1)      addNum(2)
+findMedian()   -> 1.5
+addNum(3)
+findMedian()   -> 2
+```
+
+After `1` and `2`, the two middle values are `1` and `2`, and their mean is `1.5`. After `3`, the sorted values are `[1, 2, 3]`, and the middle one is `2`.
+
 ## Multiple Patterns
 
 The problems above each come down to one pattern. Many problems need more than one, and they combine in two ways. In sequence, one step builds what the next step needs, sorting before a binary search, prefix sums before a hash map lookup. At the same time, several structures hold the same elements, each answering a different question about them, as in LRU Cache.
