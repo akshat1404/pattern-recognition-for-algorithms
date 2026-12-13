@@ -384,6 +384,12 @@ Every addition is at most two pushes and one pop, `O(log n)`, and `findMedian` r
 
 **Looks like.** One sorted array with the median read from its middle. That works, but every insertion shifts the values after it, `O(n)` per addition, and keeps an order nobody reads.
 
+The code below uses a stand-in for a heap, a class that sorts its array on every push and keeps the top at the end. It is quick to write in an interview, but each push costs `O(n log n)` instead of `O(log n)`, so it is too slow to pass every test.
+
+```javascript
+{{#include ./practice/find-median-from-data-stream.js}}
+```
+
 </details>
 
 ## Multiple Patterns
