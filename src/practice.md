@@ -349,6 +349,43 @@ findMedian()   -> 2
 
 After `1` and `2`, the two middle values are `1` and `2`, and their mean is `1.5`. After `3`, the sorted values are `[1, 2, 3]`, and the middle one is `2`.
 
+<details>
+<summary>Reveal</summary>
+
+**Pattern.** [Heap](./heap/asking-the-right-questions.md), two of them, a max-heap and a min-heap.
+
+**Asks for.** The middle of all the values so far, after every addition.
+
+**Offers.** Values only, with no position that matters. Sorting the values would give the answer, but the data keeps changing, which is the "after each addition" case of decision tree Question 7.
+
+**Why it fits.** Picture the values sorted and cut in two at the middle, a left part and a right part. The left part holds the smaller half, and gets the extra value when the count is odd.
+
+```
+sorted:   1  3  |  5  8  15
+          left     right
+```
+
+The median depends on only the two values next to the cut, the largest in the left part and the smallest in the right part. On an odd count it is the largest in the left part, and on an even count it is the mean of the two. Nothing else in either part is ever read, so neither part needs to be sorted. The left part needs only its largest value, which is a max-heap, and the right part needs only its smallest, which is a min-heap.
+
+Two rules keep the cut at the middle after every addition. Everything in the left part is at most everything in the right part, and the left part holds as many values as the right part, or one more. A new value goes into the left part if it is at most the largest value there, and into the right part otherwise, which keeps the first rule. If that breaks the second rule, the value next to the cut on the bigger side crosses over. Only an edge value crosses, so the first rule still holds.
+
+```
+add   goes to   left | right          sizes   fix                median
+5     left      [5] | []              1, 0    -                  5
+15    right     [5] | [15]            1, 1    -                  (5 + 15) / 2 = 10
+1     left      [1, 5] | [15]         2, 1    -                  5
+3     left      [1, 3, 5] | [15]      3, 1    5 crosses right
+                [1, 3] | [5, 15]      2, 2                       (3 + 5) / 2 = 4
+8     right     [1, 3] | [5, 8, 15]   2, 3    5 crosses left
+                [1, 3, 5] | [8, 15]   3, 2                       5
+```
+
+Every addition is at most two pushes and one pop, `O(log n)`, and `findMedian` reads the two tops in `O(1)`. The heaps hold all `n` values, `O(n)` space.
+
+**Looks like.** One sorted array with the median read from its middle. That works, but every insertion shifts the values after it, `O(n)` per addition, and keeps an order nobody reads.
+
+</details>
+
 ## Multiple Patterns
 
 The problems above each come down to one pattern. Many problems need more than one, and they combine in two ways. In sequence, one step builds what the next step needs, sorting before a binary search, prefix sums before a hash map lookup. At the same time, several structures hold the same elements, each answering a different question about them, as in LRU Cache.
